@@ -54,16 +54,16 @@ def test_cli_creates_machine_readable_jsonl_without_prompt_bodies(tmp_path: Path
 
 
 def test_cli_denies_live_mode() -> None:
-    result = runner.invoke(app, ["run", "--live"])
+    result = runner.invoke(app, ["run", "--live", "--config", str(config_path())])
     assert result.exit_code == 2
-    assert "LIVE_MODE_NOT_IMPLEMENTED" in result.output
+    assert "LIVE_MODE_NOT_ENABLED" in result.output
 
 
 def test_cli_denies_live_env_override(monkeypatch) -> None:
     monkeypatch.setenv("BENCHMARK_MODE", "live")
     result = runner.invoke(app, ["validate-config", "--config", str(config_path())])
     assert result.exit_code == 2
-    assert "LIVE_MODE_NOT_IMPLEMENTED" in result.output
+    assert "LIVE_CONFIG_REQUIRES_RUN_LIVE" in result.output
 
 
 def test_cli_rejects_nonsynthetic_dataset(tmp_path: Path) -> None:

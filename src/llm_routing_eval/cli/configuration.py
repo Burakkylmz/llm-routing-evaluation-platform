@@ -1,7 +1,7 @@
-"""Strict configuration for the synthetic, network-disabled routing CLI.
+"""Strict configuration for the routing CLI.
 
-The Groq/NVIDIA adapters cannot be enabled by this module. Provider credentials
-and actual outbound requests are deliberately not part of offline composition.
+This module never enables a provider adapter, reads credentials or makes
+outbound requests. The only live composition is ``cli/live.py``.
 """
 
 from __future__ import annotations
@@ -198,7 +198,18 @@ def demo_options(
     strategy_override: StrategyId | None = None,
 ) -> RunOptions:
     if settings.execution.mode != "offline" or settings.execution.live_enabled:
-        raise BenchmarkInputError("LIVE_MODE_NOT_IMPLEMENTED")
+        # Offline commands never fall through to a provider; live needs `run --live`.
+        raise BenchmarkInputError("LIVE_CONFIG_REQUIRES_RUN_LIVE")
+    return strategy_options(settings, provider="fake", strategy_override=strategy_override)
+
+
+def strategy_options(
+    settings: OfflineSettings,
+    *,
+    provider: Literal["fake", "groq"],
+    strategy_override: StrategyId | None = None,
+) -> RunOptions:
+    """Strategy guards shared by the offline and live paths; mode is checked by callers."""
     strategy = strategy_override if strategy_override is not None else settings.benchmark.strategy
     if strategy is StrategyId.KNN and (
         not settings.routing.knn.examples
@@ -214,7 +225,7 @@ def demo_options(
         raise BenchmarkInputError("CASCADE_CALL_BUDGET_TOO_SMALL_FOR_RETRIES")
     return RunOptions(
         strategy=strategy,
-        provider="fake",
+        provider=provider,
         allowed_models=(settings.routing.models.small, settings.routing.models.large),
         max_model_calls_per_case=settings.execution.max_model_calls_per_case,
         max_retries=settings.execution.max_retries,

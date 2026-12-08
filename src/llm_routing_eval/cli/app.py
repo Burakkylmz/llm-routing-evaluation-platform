@@ -1,4 +1,4 @@
-"""Typer composition root for the isolated, safe offline M1 smoke workflow."""
+"""Typer composition root: offline workflows plus the gated ``run --live`` path."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from llm_routing_eval.application import (
     BenchmarkInputError,
     BenchmarkOrchestrator,
     BenchmarkPersistenceError,
+    RunResult,
 )
 from llm_routing_eval.cli.configuration import demo_options, read_settings
 from llm_routing_eval.cli.development_isolation import enforce_development_isolation
@@ -28,10 +29,12 @@ from llm_routing_eval.demo.fakes import (
     InMemoryDemoRepository,
 )
 
-app = typer.Typer(help="LLM routing evaluation: safe offline integration demo.")
+app = typer.Typer(help="LLM routing evaluation: offline by default, gated live Groq runs.")
 DEFAULT_CONFIG = Path("config/settings.yaml")
 DEFAULT_DATASET = Path("examples/offline_demo_cases.json")
 DEFAULT_OUTPUT = Path("artifacts/offline_demo.jsonl")
+DEFAULT_LIVE_OUTPUT = Path("artifacts/live_run.jsonl")
+DEFAULT_PROVIDERS = Path("config/providers.yaml")
 
 
 def _load_demo_cases(path: Path) -> tuple[str, list[BenchmarkCase]]:
@@ -112,39 +115,84 @@ def validate_config(
         raise typer.Exit(code=2) from None
 
 
+def _run_live(
+    config: Path, providers: Path, dataset: Path, strategy: str | None
+) -> tuple[RunResult, StrategyId, InMemoryDemoRepository]:
+    """Gated Groq run; every gate is checked before an HTTP client exists."""
+    from llm_routing_eval.cli.groq_preflight import read_provider_manifest
+    from llm_routing_eval.cli.live import (
+        execute_live_run,
+        live_options,
+        require_live_credential,
+        require_outbound_authorization,
+    )
+
+    settings = read_settings(config)
+    try:
+        manifest = read_provider_manifest(providers)
+    except ValueError as exc:
+        raise BenchmarkInputError("PROVIDER_CONFIG_INVALID") from exc
+    options = live_options(settings, manifest, strategy_override=_strategy_override(strategy))
+    require_live_credential()
+    authorization = require_outbound_authorization()
+    dataset_version, cases = _load_demo_cases(dataset)
+    if options.strategy in (StrategyId.KNN, StrategyId.CASCADE):
+        enforce_development_isolation(settings, cases)
+    options = options.model_copy(update={"dataset_version": dataset_version})
+    repo = InMemoryDemoRepository()
+    result = asyncio.run(
+        execute_live_run(settings, options, cases, authorization=authorization, repository=repo)
+    )
+    return result, options.strategy, repo
+
+
 @app.command("run")
 def run(
     config: Annotated[Path, typer.Option(help="YAML settings file")] = DEFAULT_CONFIG,
     dataset: Annotated[Path, typer.Option(help="Synthetic demo fixtures JSON")] = DEFAULT_DATASET,
-    output: Annotated[Path, typer.Option(help="Safe JSONL result destination")] = DEFAULT_OUTPUT,
-    live: Annotated[bool, typer.Option(help="Reserved; live mode is NOT implemented")] = False,
+    output: Annotated[Path | None, typer.Option(help="Safe JSONL result destination")] = None,
+    live: Annotated[
+        bool,
+        typer.Option(help="Gated Groq run; fails closed unless every live gate is approved"),
+    ] = False,
+    providers: Annotated[
+        Path, typer.Option(help="Provider manifest YAML (used only with --live)")
+    ] = DEFAULT_PROVIDERS,
     strategy: Annotated[str | None, typer.Option(help="Optional router strategy override")] = None,
 ) -> None:
-    """Run any of the four offline routers with a fake provider and allowlisted cases."""
-    if live:
-        typer.echo("LIVE_MODE_NOT_IMPLEMENTED", err=True)
-        raise typer.Exit(code=2)
+    """Run one router on synthetic cases: offline fake provider, or gated Groq with --live."""
     try:
-        settings = read_settings(config)
-        options = demo_options(settings, strategy_override=_strategy_override(strategy))
-        dataset_version, cases = _load_demo_cases(dataset)
-        if options.strategy in (StrategyId.KNN, StrategyId.CASCADE):
-            # Calibrated Cascade also learns from development examples stored in
-            # routing.knn.examples. Check the active evaluation split before run.
-            enforce_development_isolation(settings, cases)
-        router = asyncio.run(build_offline_router(settings, options.strategy))
-        options = options.model_copy(update={"dataset_version": dataset_version})
-        repo = InMemoryDemoRepository()
-        orchestrator = BenchmarkOrchestrator(
-            router=router,
-            provider=DemoFakeProvider(),
-            evaluator=DemoFixtureEvaluator(),
-            privacy=AllowlistedDemoPrivacy(),
-            repository=repo,
-        )
-        result = asyncio.run(orchestrator.run(cases, options))
+        if live:
+            output = output if output is not None else DEFAULT_LIVE_OUTPUT
+            result, selected, repo = _run_live(config, providers, dataset, strategy)
+            mode = (
+                "MODE: LIVE_GROQ (synthetic allowlisted prompts only); "
+                "quality NOT evaluated; cost UNKNOWN"
+            )
+        else:
+            output = output if output is not None else DEFAULT_OUTPUT
+            settings = read_settings(config)
+            options = demo_options(settings, strategy_override=_strategy_override(strategy))
+            dataset_version, cases = _load_demo_cases(dataset)
+            if options.strategy in (StrategyId.KNN, StrategyId.CASCADE):
+                # Calibrated Cascade also learns from development examples stored in
+                # routing.knn.examples. Check the active evaluation split before run.
+                enforce_development_isolation(settings, cases)
+            router = asyncio.run(build_offline_router(settings, options.strategy))
+            options = options.model_copy(update={"dataset_version": dataset_version})
+            repo = InMemoryDemoRepository()
+            orchestrator = BenchmarkOrchestrator(
+                router=router,
+                provider=DemoFakeProvider(),
+                evaluator=DemoFixtureEvaluator(),
+                privacy=AllowlistedDemoPrivacy(),
+                repository=repo,
+            )
+            result = asyncio.run(orchestrator.run(cases, options))
+            selected = options.strategy
+            mode = "MODE: OFFLINE_SIMULATION; financial quality and API cost NOT measured"
         _write_safe_jsonl(output, repo)
-        metric = result.report.strategy_metrics[options.strategy]
+        metric = result.report.strategy_metrics[selected]
         typer.echo(f"RUN_ID: {result.report.run_id}")
         typer.echo(
             f"CASES: {metric.case_count}, SUCCESS: {metric.successful_cases}, "
@@ -154,7 +202,7 @@ def run(
             f"STRICT_SUCCESS: {metric.successful_cases - metric.degraded_cases}, "
             f"DEGRADED: {metric.degraded_cases} (lower-tier answer kept after failed escalation)"
         )
-        typer.echo("MODE: OFFLINE_SIMULATION; financial quality and API cost NOT measured")
+        typer.echo(mode)
         typer.echo(f"REPORT: {output}")
     except (BenchmarkInputError, BenchmarkPersistenceError, ValidationError) as exc:
         # Avoid exposing Pydantic validation inputs, file names or secrets in errors.
