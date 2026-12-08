@@ -41,6 +41,15 @@ jobs:
             --report artifacts/ci_routing_calibration_report.json
           uv run --locked llm-routing-eval validate-config \
             --config artifacts/ci_settings.calibrated.yaml --strategy knn
+      - name: Member 03 datasets (schema, leakage, rubric reproducibility)
+        run: |
+          uv run --locked llm-routing-eval dataset-check \
+            --export-cases artifacts/ci_golden_cases.json
+          uv run --locked llm-routing-eval calibrate-routing \
+            --examples data/development/turkish_banking_dev_v0.1.json \
+            --dataset artifacts/ci_golden_cases.json \
+            --output-config artifacts/ci_settings.banking_calibrated.yaml \
+            --report artifacts/ci_banking_calibration_report.json
       - name: Groq preflight must stay BLOCKED (offline)
         run: |
           mkdir -p artifacts

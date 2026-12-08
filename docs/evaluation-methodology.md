@@ -1,6 +1,8 @@
 # Evaluation Methodology
 
-**Status:** Design approved; implementation and empirical validation pending.
+**Status:** Design approved; offline implementation proposed (see
+[member03-implementation.md](member03-implementation.md)); expert review and empirical
+validation pending.
 
 - Compare Always-Large, Rule-Based, kNN and Cascade on matched held-out cases.
 - Separate development/calibration data from golden references.

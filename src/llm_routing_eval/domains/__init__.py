@@ -1,1 +1,1 @@
-"""Package scaffold; implementation will be added in milestone M1/M2."""
+"""Domain packs. Each pack depends on ``core`` and ``evaluation`` only."""

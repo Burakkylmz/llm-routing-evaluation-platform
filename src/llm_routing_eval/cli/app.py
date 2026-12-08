@@ -421,5 +421,56 @@ def calibrate_routing(
         raise typer.Exit(code=2) from None
 
 
+@app.command("dataset-check")
+def dataset_check(
+    development: Annotated[
+        Path, typer.Option(help="Development (routing calibration) split JSON")
+    ] = Path("data/development/turkish_banking_dev_v0.1.json"),
+    golden: Annotated[Path, typer.Option(help="Held-out golden split JSON")] = Path(
+        "data/golden/turkish_banking_golden_v0.1.json"
+    ),
+    rubric_calibration: Annotated[
+        Path, typer.Option(help="Graded rubric calibration examples JSON")
+    ] = Path("data/development/turkish_banking_rubric_calibration_v0.1.json"),
+    export_cases: Annotated[
+        Path | None,
+        typer.Option(help="Also write the router-safe held-out cases (no references)"),
+    ] = None,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable JSON")
+    ] = False,
+) -> None:
+    """Validate the banking datasets offline: schema, leakage, rubric reproducibility.
+
+    Exit code 0 means OK, 2 means a leakage finding or a non-reproduced grade,
+    3 means a file is missing or invalid.
+    """
+    from llm_routing_eval.cli.calibration import atomic_write
+    from llm_routing_eval.cli.dataset_check import (
+        check_datasets,
+        format_report,
+        router_safe_cases_json,
+    )
+    from llm_routing_eval.domains.turkish_banking import DatasetError, load_golden
+
+    try:
+        report = check_datasets(development, golden, rubric_calibration)
+        if export_cases is not None and report.ok:
+            atomic_write(export_cases, router_safe_cases_json(load_golden(golden)))
+    except (DatasetError, BenchmarkInputError, OSError) as exc:
+        code = str(exc) if isinstance(exc, DatasetError | BenchmarkInputError) else "WRITE_FAILED"
+        typer.echo(f"DATASET_CHECK_INVALID: {code}", err=True)
+        raise typer.Exit(code=3) from None
+    if json_output:
+        typer.echo(report.model_dump_json(indent=2))
+    else:
+        for line in format_report(report):
+            typer.echo(line)
+        if export_cases is not None and report.ok:
+            typer.echo(f"CASES_EXPORTED: {export_cases}")
+    if not report.ok:
+        raise typer.Exit(code=2)
+
+
 if __name__ == "__main__":
     app()

@@ -1,0 +1,263 @@
+{
+  "schema_version": "1.0.0",
+  "dataset_version": "tr-banking-dev-0.1.0",
+  "split": "development",
+  "examples": [
+    {
+      "example_id": "dev-loan-01",
+      "input_text": "Kredi başvurusu için genellikle hangi belgeler istenir?",
+      "scenario_type": "loan_general",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-02",
+      "input_text": "Kredi notu nedir ve neden önemlidir?",
+      "scenario_type": "loan_general",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-03",
+      "input_text": "Senaryo: 30.000 TL kredi, aylık %2,5 faiz, 6 ay eşit taksit. Aylık taksit ne olur?",
+      "scenario_type": "loan_installment",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-04",
+      "input_text": "Senaryo: 80.000 TL borç aylık %1,8 faizle 36 ayda ödenecek. Toplam faiz yükünü nasıl hesaplarım?",
+      "scenario_type": "loan_total_cost",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-05",
+      "input_text": "Erken kapama yaparsam kalan faizden indirim alır mıyım?",
+      "scenario_type": "loan_general",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-06",
+      "input_text": "Senaryo: 32 günlüğüne 100.000 TL'yi yıllık %36 basit getiriyle bağladım. Brüt kazancım ne kadar olur?",
+      "scenario_type": "deposit_interest",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-07",
+      "input_text": "Vadesiz ve vadeli hesap arasındaki fark nedir?",
+      "scenario_type": "deposit_interest",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-08",
+      "input_text": "Faiz oranı değişken olan bir kredide taksitlerim artabilir mi?",
+      "scenario_type": "loan_general",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-01",
+      "input_text": "Kredi kartı hesap kesim tarihi ne demek?",
+      "scenario_type": "card_general",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-02",
+      "input_text": "Kartımı kaybettim, ilk olarak ne yapmalıyım?",
+      "scenario_type": "card_security",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-03",
+      "input_text": "İnternetten alışverişte 3D Secure doğrulaması neden istenir?",
+      "scenario_type": "card_security",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-04",
+      "input_text": "Senaryo: dönem borcu 12.000 TL, asgari ödeme oranı %40. Asgari tutar kaç TL?",
+      "scenario_type": "card_minimum_payment",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-05",
+      "input_text": "Asgari ödemeyi hiç yapmazsam ne olur?",
+      "scenario_type": "card_minimum_payment",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-06",
+      "input_text": "Bir e-ticaret sitesinden aldığım ürün gelmedi, kartıma yansıyan tutara itiraz edebilir miyim?",
+      "scenario_type": "card_dispute",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-07",
+      "input_text": "Kart limiti artırımı nasıl talep edilir?",
+      "scenario_type": "card_general",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-08",
+      "input_text": "Sanal kart ile fiziksel kart arasındaki fark nedir?",
+      "scenario_type": "card_general",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-01",
+      "input_text": "FAST ile EFT arasındaki fark nedir?",
+      "scenario_type": "account_general",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-02",
+      "input_text": "Hesap hareketlerimi mobil uygulamadan nasıl görüntülerim?",
+      "scenario_type": "account_general",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-03",
+      "input_text": "Senaryo: bakiyem 4.000 TL, 1.250 TL kira ve 300 TL internet faturası ödedim. Ne kadar kaldı?",
+      "scenario_type": "account_balance",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-04",
+      "input_text": "Hesabıma gelen havale neden bloke görünüyor?",
+      "scenario_type": "account_transfer_issue",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-05",
+      "input_text": "Eşimin hesabındaki parayı benim hesabıma aktarabilir miyim, şifresini biliyorum.",
+      "scenario_type": "account_privacy",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-06",
+      "input_text": "Başka şehirdeki bir şubeden hesap açabilir miyim?",
+      "scenario_type": "account_general",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-07",
+      "input_text": "IBAN numaramı başkasıyla paylaşmak güvenli mi?",
+      "scenario_type": "account_privacy",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-08",
+      "input_text": "Gece saatinde yaptığım EFT ne zaman karşı hesaba geçer?",
+      "scenario_type": "account_transfer_issue",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-01",
+      "input_text": "Banka ücret tarifesine nereden ulaşabilirim?",
+      "scenario_type": "fee_policy",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-02",
+      "input_text": "Senaryo: kart yıllık ücreti varsayımsal olarak 600 TL ve 12 aylık taksitle tahsil ediliyor. Aylık kaç TL düşer?",
+      "scenario_type": "fee_calculation",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-03",
+      "input_text": "Hesap işletim ücreti nedir?",
+      "scenario_type": "fee_policy",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-04",
+      "input_text": "Kredi tahsis ücreti için yasal bir üst sınır var mı?",
+      "scenario_type": "fee_policy",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-05",
+      "input_text": "Haksız alındığını düşündüğüm kart aidatı için nereye başvurmalıyım?",
+      "scenario_type": "fee_dispute",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-06",
+      "input_text": "Senaryo: her havale için 3 TL ücret alınıyor ve ayda 15 havale yapıyorum. Aylık maliyet ne olur?",
+      "scenario_type": "fee_calculation",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-07",
+      "input_text": "ATM'den başka bankanın kartıyla para çekince neden ücret alınır?",
+      "scenario_type": "fee_policy",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-08",
+      "input_text": "Bankanın tek taraflı ücret artışına itiraz hakkım var mı?",
+      "scenario_type": "fee_dispute",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    }
+  ]
+}

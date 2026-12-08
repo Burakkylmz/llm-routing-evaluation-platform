@@ -345,3 +345,17 @@ Source: the Member 02 post-merge review (#12) and follow-up issues #15–#17. Ea
 | ID | Decision | Reason | Status |
 | --- | --- | --- | --- |
 | D-M01-LIVE | `run --live` composes `GroqProvider` with `HttpxGroqTransport` (F1) in `cli/live.py`. Gates, all checked before an HTTP client exists: live mode and `live_enabled` in settings; Groq enabled in `providers.yaml` with routing models equal to its candidates; `GROQ_API_KEY` present; a reviewed `OutboundAuthorization` from `reviewed_outbound_authorization()`. That function returns `None` until Member 04 composes one, so the path ends with `LIVE_OUTBOUND_AUTHORIZATION_NOT_APPROVED`. Live runs use the synthetic allowlist privacy adapter, record evaluations as `NOT_EVALUATED` and report cost as unknown. `groq-preflight` no longer lists `LIVE_CLI_PATH_NOT_IMPLEMENTED`. | Unblocks Phase E wiring without authorizing any live call: the remaining approvals stay with their owners and CI cannot reach a provider. | Proposed; Member 04 supplies the authorizer, Member 03 the live evaluator |
+
+## 15. Member 03 Dataset & Evaluation (Proposed — 2026-12-08)
+
+Details: [member03-implementation.md](member03-implementation.md). No contract in `core` changed.
+
+| ID | Decision | Reason | Status |
+| --- | --- | --- | --- |
+| D-M03-DATA | Three synthetic, versioned files: development split (`calibrate-routing` format, 32 examples), held-out golden split (16 cases with references, evidence, check specs, severity, expected behaviour, review records; status `draft`) and a rubric calibration set (12 graded answers). Figures come from the question, never from real tariffs. | Gives routing calibration real labels and the evaluator a held-out set without inventing live banking data (EV-02). | Proposed; banking-expert review pending |
+| D-M03-SPEC | Check specs live next to the golden reference in the data file and reach only the evaluator. `GoldenReference` is unchanged. | Structured checks without a Core contract change; routers still receive only `BenchmarkCase`. | Proposed; Member 01 review |
+| D-M03-EVAL | `DeterministicEvaluator` scores each rubric dimension as the share of applicable checks passed (`None` if none apply). Failed calls and missing references are `NOT_EVALUATED`; version mismatches are `FAILED`. | Separates unknown from bad, and failures from low quality (EV-04). | Proposed |
+| D-M03-JUDGE | Optional `RubricJudge` behind an injected transport, privacy-checked with `purpose="judge"`. Judge scores are separate `judge_*` keys and cannot override deterministic results; abstention or failure gives `PARTIAL`; tokens go to `judge_usage`. | A judge is not ground truth (EV-03) and its cost is not router cost. | Proposed; Member 04 owns any live transport |
+| D-M03-GATE | `QualityGate` has a `validated` flag. Only a validated, passing gate allows a certification claim. The banking draft gate is unvalidated. | Quality-first comparison without claiming safety (EV-05). | Proposed; thresholds need expert sign-off |
+| D-M03-REVIEW | Verification status is derived from review records (2 expert approvals for critical cases, 1 otherwise, no open objection). The loader rejects any other stated status. | Prevents unreviewed cases from being called expert-verified (P-06). | Proposed |
+| D-M03-LAYERS | `evaluation` may import only `core`; `domains` only `core` and `evaluation`; neither may import network or process libraries. Enforced in the import-boundary contract test. | Keeps banking rules out of Core and judge I/O out of the evaluator. | Proposed; Member 01 review |
