@@ -27,7 +27,6 @@ EXTERNAL_BLOCKERS: tuple[tuple[str, str], ...] = (
     ("OUTBOUND_PRIVACY_AUTHORIZATION_NOT_APPROVED", "Member 04"),
     ("EXPERT_EVALUATION_NOT_VERIFIED", "Member 03"),
     ("MODEL_ACCOUNT_ACCESS_NOT_VERIFIED", "Member 02 (live smoke test record)"),
-    ("LIVE_CLI_PATH_NOT_IMPLEMENTED", "Member 01"),
 )
 
 

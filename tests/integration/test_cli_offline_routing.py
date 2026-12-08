@@ -169,7 +169,7 @@ def test_invalid_strategy_or_live_config_fails_closed(tmp_path: Path) -> None:
     config.write_text(yaml.safe_dump(settings), encoding="utf-8")
     result = runner.invoke(app, ["run", "--config", str(config)])
     assert result.exit_code == 2
-    assert "LIVE_MODE_NOT_IMPLEMENTED" in result.output
+    assert "LIVE_CONFIG_REQUIRES_RUN_LIVE" in result.output
 
 
 @pytest.mark.parametrize("collision", ["case_id", "input_text"])

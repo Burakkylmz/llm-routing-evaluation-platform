@@ -40,7 +40,7 @@ PYTHONPATH=src python -m pytest -q
 
 ## Observed behavior and deliberately missing functionality
 
-- Offline only; `--live` and any `BENCHMARK_MODE=live` are rejected. No credentials or external calls.
+- Offline by default. `run --live` is a gated Groq path (D-M01-LIVE); it is blocked until Member 04 composes a reviewed outbound authorizer. Offline commands reject a live config with `LIVE_CONFIG_REQUIRES_RUN_LIVE`.
 - Only the **Always-Large test double** is wired in the CLI. Orchestrator also supports multi-stage Cascade and bounded same-model retries through the Port protocol.
 - Before routing, the original case metadata is stripped and input is sanitized. The provider prompt receives a second privacy check. The demo privacy adapter **only allows two fixed synthetic sentences**; it is not a general PII sanitizer.
 - Provider attempts, retry events, router decisions, safe normalized failures, unique IDs and elapsed time are saved through a repository Port. The demo repository is in-memory; the CLI writes sanitized JSONL atomically. Member 04 must supply durable JSONL/SQLite persistence and privacy review.

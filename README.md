@@ -31,7 +31,7 @@ uv run pytest -q
 
 The generated JSONL contains a redacted execution trace, fixture-only evaluation data and a comparison report. Cost is `null` (unknown), model telemetry is simulated and p95 is withheld for very small samples.
 
-`--live` and `BENCHMARK_MODE=live` **fail closed** because live support is not implemented. Do not use customer data in this demo.
+`run --live` is a gated Groq path that **fails closed** unless `execution.mode: live` and `live_enabled: true` are set, Groq is enabled in `config/providers.yaml` with matching models, `GROQ_API_KEY` is present and a reviewed outbound authorizer (Member 04) is composed. No reviewed authorizer exists yet, so it currently stops with `LIVE_OUTBOUND_AUTHORIZATION_NOT_APPROVED` before any network call. CI's `BENCHMARK_MODE=offline` always disables it. Do not use customer data.
 
 ### Current verification constraints
 

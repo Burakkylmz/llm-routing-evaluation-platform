@@ -23,7 +23,7 @@ core/ (contracts and Protocols) <- application/ <- cli/ and outer adapters
 
 `llm-routing-eval run` uses `demo/` test doubles only: an allowlisted synthetic prompt privacy adapter, a deterministic Always-Large router, a fake model, a simple fixture-match evaluator and an in-memory repository. The CLI exports interim safe JSONL. These are not the Member 02–04 production modules.
 
-`--live` is rejected and fake telemetry is explicitly labeled **SIMULATED**. The local end-to-end timer does not represent real model latency. Run input is never embedded in trace/report payloads. Router input metadata is removed. Golden references are sent only to the evaluator.
+`run --live` is gated in `cli/live.py` (see D-M01-LIVE) and stays blocked until a reviewed outbound authorizer exists. Fake telemetry is explicitly labeled **SIMULATED**. The local end-to-end timer does not represent real model latency. Run input is never embedded in trace/report payloads. Router input metadata is removed. Golden references are sent only to the evaluator.
 
 ## Error model
 
