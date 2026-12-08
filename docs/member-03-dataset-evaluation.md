@@ -2,7 +2,7 @@
 
 **Project:** LLM Routing Evaluation Platform\
 **Role:** Golden Dataset & Evaluation Engine Owner\
-**Status:** Planned — no implementation started
+**Status:** Offline implementation in review — see [member03-implementation.md](member03-implementation.md). Expert review not started.
 
 ## Mission
 

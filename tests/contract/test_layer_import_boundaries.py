@@ -6,6 +6,8 @@ Current, intended graph (``cli`` is the only composition root):
     adapters/providers   -> core
     adapters/embeddings  -> core
     application          -> core                (no network libraries)
+    evaluation           -> core                (no network / process libraries)
+    domains              -> core, evaluation    (no network / process libraries)
     cli                  -> anything            (composition root, not checked)
 
 Imports are resolved properly (absolute, relative, ``from llm_routing_eval import x``),
@@ -49,6 +51,16 @@ LAYERS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     ),
     "application": (
         frozenset({"core", "application"}),
+        NETWORK_MODULES | PROCESS_MODULES | DYNAMIC_IMPORT_MODULES,
+    ),
+    # Member 03: generic evaluation engine and the banking domain pack. A judge
+    # transport is injected by the composition root, so neither needs network code.
+    "evaluation": (
+        frozenset({"core", "evaluation"}),
+        NETWORK_MODULES | PROCESS_MODULES | DYNAMIC_IMPORT_MODULES,
+    ),
+    "domains": (
+        frozenset({"core", "evaluation", "domains"}),
         NETWORK_MODULES | PROCESS_MODULES | DYNAMIC_IMPORT_MODULES,
     ),
 }
@@ -184,6 +196,16 @@ def test_layer_respects_dependency_direction(layer: str) -> None:
         ("application", "llm_routing_eval.application", "from ..adapters.providers import groq"),
         ("application", "llm_routing_eval.application", "from ..cli import app"),
         ("application", "llm_routing_eval.application", "import httpx"),
+        ("evaluation", "llm_routing_eval.evaluation", "from ..domains import turkish_banking"),
+        ("evaluation", "llm_routing_eval.evaluation", "from llm_routing_eval import routing"),
+        ("evaluation", "llm_routing_eval.evaluation", "import httpx"),
+        (
+            "domains",
+            "llm_routing_eval.domains.turkish_banking",
+            "from ...adapters.providers import groq",
+        ),
+        ("domains", "llm_routing_eval.domains.turkish_banking", "from ...cli import app"),
+        ("domains", "llm_routing_eval.domains.turkish_banking", "import socket"),
         ("routing", "llm_routing_eval.routing", "import importlib\nimportlib.import_module(n)"),
         (
             "application",
