@@ -34,13 +34,6 @@ def turkish_casefold(value: str) -> str:
     return unicodedata.normalize("NFKC", folded.replace("i̇", "i"))
 
 
-def normalize_text(value: str) -> str:
-    """Casefold, keep letters/digits/%/₺/.,: and collapse whitespace."""
-    folded = turkish_casefold(value[:MAX_EVALUATED_CHARS])
-    kept = "".join(c if (c.isalnum() or c in "%₺.,") else " " for c in folded)
-    return " ".join(kept.split())
-
-
 def word_tokens(value: str) -> tuple[str, ...]:
     """Alphanumeric word tokens of the normalized text (punctuation dropped)."""
     folded = turkish_casefold(value[:MAX_EVALUATED_CHARS])

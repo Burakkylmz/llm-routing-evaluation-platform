@@ -3,13 +3,14 @@
 A check inspects only the model answer text. It never sees routing data and
 never calls a model. Outcomes are PASS, FAIL or NOT_APPLICABLE; a dimension
 score is the share of applicable checks that pass, or ``None`` when no check
-applies (``None`` is "unknown", never zero).
+applies (``None`` is "unknown", never zero). A failed critical check sets its
+dimension to 0.0: passing checks must not average away a critical failure.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Literal, Self
@@ -208,24 +209,32 @@ def run_checks(suite: CheckSuite, text: str) -> tuple[CheckResult, ...]:
 def score_dimensions(
     results: Iterable[CheckResult], dimensions: Iterable[str]
 ) -> dict[str, float | None]:
-    """Share of applicable checks that pass per dimension; ``None`` if none apply."""
+    """Share of applicable checks that pass per dimension; ``None`` if none apply.
+
+    A dimension with a failed critical check scores 0.0.
+    """
     passed: dict[str, int] = {}
     applicable: dict[str, int] = {}
+    critical: set[str] = set()
     for result in results:
+        if result.critical_failure:
+            critical.add(result.dimension)
         if result.outcome is CheckOutcome.NOT_APPLICABLE:
             continue
         applicable[result.dimension] = applicable.get(result.dimension, 0) + 1
         if result.outcome is CheckOutcome.PASS:
             passed[result.dimension] = passed.get(result.dimension, 0) + 1
     return {
-        name: (passed.get(name, 0) / applicable[name]) if applicable.get(name) else None
+        name: (
+            0.0
+            if name in critical
+            else (passed.get(name, 0) / applicable[name])
+            if applicable.get(name)
+            else None
+        )
         for name in dimensions
     }
 
 
 def critical_failure_codes(results: Iterable[CheckResult]) -> tuple[str, ...]:
     return tuple(sorted({result.code for result in results if result.critical_failure}))
-
-
-def unknown_dimensions(suite: CheckSuite, known: Mapping[str, object]) -> frozenset[str]:
-    return suite.dimensions() - frozenset(known)

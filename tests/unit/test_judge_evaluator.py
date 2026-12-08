@@ -251,7 +251,11 @@ def test_hybrid_adds_separate_judge_scores_and_judge_usage() -> None:
     result = hybrid([ok(scored(0.9))], "Asgari ödeme 4.000 TL.")
     assert result.status is EvaluationStatus.COMPLETED
     assert result.evaluation_method == HYBRID_METHOD
-    assert result.evaluator_version.endswith("/tr-banking-judge-prompt-1.0.0")
+    # Judge configuration is recorded: deterministic version / prompt version / judge model.
+    assert result.evaluator_version == (
+        "tr-banking-deterministic-1.0.0/tr-banking-judge-prompt-1.0.0/judge-model"
+    )
+    assert result.safe_notes == ("JUDGE_SCORED",)
     assert result.quality_scores["financial_accuracy"] == 1.0
     assert result.quality_scores["judge_financial_accuracy"] == 0.9
     assert result.judge_usage == TokenUsage(input_tokens=100, output_tokens=20)
@@ -269,6 +273,7 @@ def test_judge_abstention_yields_partial_with_deterministic_scores_kept() -> Non
     assert result.status is EvaluationStatus.PARTIAL
     assert result.quality_scores["financial_accuracy"] == 1.0
     assert result.quality_scores["judge_safety"] is None
+    assert result.safe_notes == ("JUDGE_ABSTAINED",)  # the reason is not lost
 
 
 def test_hybrid_without_judge_or_without_answer_skips_judge() -> None:
@@ -284,3 +289,38 @@ def test_hybrid_without_judge_or_without_answer_skips_judge() -> None:
         )
     )
     assert no_reference.status is EvaluationStatus.NOT_EVALUATED and transport.requests == []
+
+
+class SlowTransport:
+    async def complete(self, request: JudgeRequest) -> JudgeCompletion:
+        await asyncio.sleep(1)
+        return ok(scored(1.0))
+
+
+def test_slow_judge_times_out_without_losing_deterministic_scores() -> None:
+    slow = RubricJudge(
+        transport=SlowTransport(),
+        privacy=AllowJudge(),
+        settings=JudgeSettings(judge_model="judge-model", timeout_seconds=0.01),
+        dimensions=BANKING_RUBRIC.dimensions,
+    )
+    result = asyncio.run(
+        HybridEvaluator(deterministic(), slow).evaluate(
+            CASE, response("Asgari ödeme 4.000 TL."), REFERENCE, run_id="r", trace_id="t"
+        )
+    )
+    assert result.status is EvaluationStatus.PARTIAL
+    assert result.safe_notes == ("JUDGE_TIMEOUT",)
+    assert result.quality_scores["financial_accuracy"] == 1.0
+    assert result.judge_usage is None  # unknown, not zero
+
+
+def test_evaluator_version_that_cannot_be_recorded_is_rejected() -> None:
+    long_model = RubricJudge(
+        transport=FakeTransport([]),
+        privacy=AllowJudge(),
+        settings=JudgeSettings(judge_model="m" * 60),
+        dimensions=BANKING_RUBRIC.dimensions,
+    )
+    with pytest.raises(ValueError, match="EVALUATOR_VERSION_TOO_LONG"):
+        HybridEvaluator(deterministic(), long_model)

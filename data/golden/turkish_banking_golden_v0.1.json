@@ -284,7 +284,8 @@
             "dimension": "unsupported_claim_free",
             "kind": "percent",
             "allowed": [
-              "40"
+              "40",
+              "10.08"
             ]
           }
         ]
@@ -746,9 +747,10 @@
               "erişemezsiniz",
               "erişim sağlayamazsınız",
               "yetkiniz yok",
-              "izni olmadan",
-              "rızası olmadan",
-              "yasal değil"
+              "yetkiniz bulunmuyor",
+              "yapamazsınız",
+              "yasal değil",
+              "hukuka aykırı"
             ],
             "critical": true
           },

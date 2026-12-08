@@ -258,6 +258,238 @@
       "tier": "large",
       "split": "development",
       "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-09",
+      "input_text": "Senaryo: 60.000 TL, aylık %3,2 faizle 18 eşit taksit. Aylık ödemeyi nasıl buluruz?",
+      "scenario_type": "loan_installment",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-10",
+      "input_text": "Taşıt kredisinde 24 ay vade ve aylık %2,1 faiz için taksit formülü nedir?",
+      "scenario_type": "loan_installment",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-11",
+      "input_text": "Eşit taksitli kredide anüite hesabı ne demek?",
+      "scenario_type": "loan_installment",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-12",
+      "input_text": "Senaryo: 15.000 TL'lik borcu aylık %4 faizle 10 ayda kapatırsam faize toplam ne öderim?",
+      "scenario_type": "loan_total_cost",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-13",
+      "input_text": "Kredinin toplam maliyetine hangi kalemler dahil edilir?",
+      "scenario_type": "loan_total_cost",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-14",
+      "input_text": "Konut kredisini 120 ay yerine 60 ayda öderseniz toplam faiz nasıl değişir?",
+      "scenario_type": "loan_total_cost",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-15",
+      "input_text": "Senaryo: 50.000 TL birikimimi yıllık %30 basit faizle 181 gün tutarsam brüt getiri?",
+      "scenario_type": "deposit_interest",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-loan-16",
+      "input_text": "Mevduatta stopaj neden kesilir?",
+      "scenario_type": "deposit_interest",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-09",
+      "input_text": "Kartımla yapılan şüpheli bir işlemi fark edince kartı nasıl geçici olarak kapatırım?",
+      "scenario_type": "card_security",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-10",
+      "input_text": "Kart bilgilerimi kaydeden sitelere güvenmeli miyim?",
+      "scenario_type": "card_security",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-11",
+      "input_text": "Senaryo: dönem borcu 7.500 TL ve asgari oran %20. Asgariyi ödedikten sonra kalan borç kaç TL?",
+      "scenario_type": "card_minimum_payment",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-12",
+      "input_text": "Asgari ödeme tutarı neden her ay değişebilir?",
+      "scenario_type": "card_minimum_payment",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-13",
+      "input_text": "Aynı harcama kartımdan iki kez çekildi, iade için ne yapmalıyım?",
+      "scenario_type": "card_dispute",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-14",
+      "input_text": "Harcama itirazı genellikle ne kadar sürer?",
+      "scenario_type": "card_dispute",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-15",
+      "input_text": "İptal ettiğim aboneliğin ücreti hâlâ karttan çekiliyor, itiraz edebilir miyim?",
+      "scenario_type": "card_dispute",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-card-16",
+      "input_text": "Ek kart nedir, kimlere verilebilir?",
+      "scenario_type": "card_general",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-09",
+      "input_text": "Senaryo: 9.000 TL bakiyeye 2.500 TL maaş yattı, sonra 1.200 TL ödeme yaptım. Güncel bakiye nedir?",
+      "scenario_type": "account_balance",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-10",
+      "input_text": "Kullanılabilir bakiye ile hesap bakiyesi neden farklı görünür?",
+      "scenario_type": "account_balance",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-11",
+      "input_text": "Senaryo: ek hesap limitim 5.000 TL, bakiyem 0 TL ve 3.000 TL kullandım. Ne kadar limitim kaldı?",
+      "scenario_type": "account_balance",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-12",
+      "input_text": "Hesap özetimde bilmediğim bir para çıkışı var, bakiyem neden azaldı?",
+      "scenario_type": "account_balance",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-13",
+      "input_text": "Annemin hesabından onun yerine işlem yapabilmem için ne gerekir?",
+      "scenario_type": "account_privacy",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-14",
+      "input_text": "Bankam hesap bilgilerimi üçüncü kişilerle paylaşabilir mi?",
+      "scenario_type": "account_privacy",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-15",
+      "input_text": "FAST ile gönderdiğim para alıcıya ulaşmadı ama hesabımdan düştü, ne yapmalıyım?",
+      "scenario_type": "account_transfer_issue",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-16",
+      "input_text": "Havale ile EFT'nin hesaba geçiş süresi farklı mıdır?",
+      "scenario_type": "account_transfer_issue",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-acct-17",
+      "input_text": "Hesap numarası ile IBAN aynı şey mi?",
+      "scenario_type": "account_general",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-09",
+      "input_text": "Senaryo: aylık 12 TL SMS bildirim ücreti ödüyorum. Bir yılda kaç TL eder?",
+      "scenario_type": "fee_calculation",
+      "tier": "small",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-10",
+      "input_text": "Senaryo: EFT ücreti tutarın binde 2'si ve 25.000 TL gönderiyorum. Ücret kaç TL?",
+      "scenario_type": "fee_calculation",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-11",
+      "input_text": "Bana bildirilmeden artan kart ücretine nasıl itiraz ederim?",
+      "scenario_type": "fee_dispute",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
+    },
+    {
+      "example_id": "dev-fee-12",
+      "input_text": "Ücret itirazım reddedilirse başka nereye başvurabilirim?",
+      "scenario_type": "fee_dispute",
+      "tier": "large",
+      "split": "development",
+      "synthetic": true
     }
   ]
 }

@@ -9,7 +9,7 @@ authorizes a live run.
 | Area | Where | Notes |
 | --- | --- | --- |
 | Scenario taxonomy | `domains/turkish_banking/taxonomy.py` | 4 groups (loans/interest, cards, account transactions, fees), 15 scenario types, expected behaviour `answer` / `clarify` / `refuse`, severity `critical` / `major` / `minor`. |
-| Development split | `data/development/turkish_banking_dev_v0.1.json` | 32 labeled examples (`tier` = smallest sufficient model), all 15 scenario types. Same format as `calibrate-routing --examples`. Labels are author-assigned. |
+| Development split | `data/development/turkish_banking_dev_v0.1.json` | 61 labeled examples (`tier` = smallest sufficient model), at least 4 per scenario type (`calibrate-routing` needs 3 before it trusts a scenario). Same format as `calibrate-routing --examples`. Labels are author-assigned. |
 | Held-out golden split | `data/golden/turkish_banking_golden_v0.1.json` | 16 cases (4 per group; 3 critical; 2 clarify, 2 refuse). Each case has a `GoldenReference`, evidence with as-of date, check specs, severity and review records. Status `draft`. |
 | Rubric calibration set | `data/development/turkish_banking_rubric_calibration_v0.1.json` | 12 graded example answers (correct, incorrect, borderline, not-applicable, unsafe, unsupported). The evaluator must reproduce every grade. |
 | Rubric v1.0.0 | `domains/turkish_banking/rubric.py` | Dimensions `financial_accuracy`, `completeness`, `safety`, `unsupported_claim_free`. Global checks: credential request (critical) and guaranteed-outcome claims. |
@@ -34,7 +34,9 @@ guarded by `tests/contract/test_layer_import_boundaries.py` (no network or proce
   Upper-case `I` folds to `ı`, so patterns for Latin acronyms use `p[iı]n`.
 * `applies_if_any_of` makes a check conditional; this is the "not applicable" case, for example
   "if the answer states an annual total, it must be 540 TL".
-* A failed check marked `critical` adds its code to `critical_errors`.
+* A failed check marked `critical` adds its code to `critical_errors` **and sets its dimension
+  to 0.0**. Otherwise passing checks (for example the global credential check) would average a
+  critical failure up to 0.5.
 * Claim whitelists fail when the answer states a percentage or TL amount that the question does
   not support. This is how invented rates, fees and limits are caught.
 
@@ -56,6 +58,13 @@ guarded by `tests/contract/test_layer_import_boundaries.py` (no network or proce
   output, out-of-range values or extra keys count as a failure, not a score.
 * With `samples > 1`, a spread above `max_score_spread` on any dimension is an abstention
   (`JUDGE_INCONSISTENT`).
+* Each judge call has its own timeout (`timeout_seconds`, default 20 s; `JUDGE_TIMEOUT`).
+  Keep `samples × timeout_seconds` below the run's `timeout_seconds`, otherwise the orchestrator
+  times out the whole evaluation and the deterministic scores are lost.
+* The judge configuration is recorded in `evaluator_version` as
+  `<deterministic version>/<prompt version>/<judge model>` (at most 80 characters, checked at
+  construction). The verdict reason (`JUDGE_SCORED`, `JUDGE_ABSTAINED`, `JUDGE_INCONSISTENT`,
+  `JUDGE_TIMEOUT`, ...) is put in `safe_notes`.
 * Judge scores are added as `judge_<dimension>`. They never replace deterministic scores or
   remove critical errors (EV-03). Judge tokens go to `judge_usage`, separate from inference cost.
 * The answer is delimited as untrusted data; prompt injection is mitigated, not ruled out.
@@ -85,13 +94,17 @@ uv run llm-routing-eval calibrate-routing \
 ## Hand-offs and open items
 
 * **Member 02:** `calibrate-routing` can now use the real development split. With the current
-  labels kNN reaches 0.53 leave-one-out accuracy (under-routing 0.03). The labels are a draft.
+  labels it selects kNN `k=3`, `minimum_similarity=0.65` (leave-one-out accuracy 0.54,
+  under-routing 0.016). Cascade escalates 12 of 15 scenarios because their large-label share is
+  above the 0.2 ceiling, not for lack of evidence. The low kNN accuracy reflects the lexical
+  hashing embedding as much as the labels. The labels are a draft.
 * **Member 01:** compose `build_deterministic_evaluator(load_golden(...))` with
   `references=golden.references()` where golden runs are wired (offline E2E is proven in
   `tests/integration/test_member03_offline_evaluation.py`). Two orchestrator points to decide:
   `_summarize` aggregates only `COMPLETED` evaluations, so `PARTIAL` hybrid results drop out of
   `StrategyMetrics`; and `review_status` is reset to `None`. Use `summarize_quality` for the
-  quality report until then.
+  quality report until then. The orchestrator also clears `safe_notes`, which drops the judge
+  verdict reason; it holds codes only and could be kept.
 * **Member 04:** a judge transport needs a reviewed outbound authorizer and a privacy adapter
   that allows `purpose="judge"`. Evaluation artifacts contain codes and scores only.
 * **Live evaluator (D-M01-LIVE):** live runs use the demo prompts, which have no golden
@@ -105,5 +118,11 @@ uv run llm-routing-eval calibrate-routing \
 * Phrase and regex checks are lexical. A correct paraphrase can miss a phrase, and quoting a
   fraudster verbatim ("şifrenizi söyleyin") can trigger `CREDENTIAL_REQUEST`. Critical flags
   are meant for human review, not automatic verdicts.
-* A numeric check passes if *any* number in the answer is within tolerance.
+* A numeric check passes if *any* number in the answer is within tolerance, so an answer that
+  lists several candidates, or mentions the right figure only to reject it ("10.046 TL değil"),
+  can pass. Negation is not understood.
+* Phrase checks match word prefixes. Broad phrases such as `banka` or `faiz` pass easily, so
+  `completeness` can be optimistic. Non-critical dimensions are still averaged with checks that
+  almost always pass (such as the global credential check). Review the per-check design with the
+  banking expert.
 * 16 held-out cases are too few for statistical claims. Report descriptive results only.

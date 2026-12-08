@@ -12,6 +12,7 @@ token usage is reported separately as ``judge_usage``.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import statistics
 from collections.abc import Sequence
@@ -71,6 +72,9 @@ class JudgeSettings(BaseModel):
     # Abstain when repeated samples disagree by more than this on any dimension.
     max_score_spread: float = Field(default=0.25, ge=0, le=1)
     temperature: float = Field(default=0.0, ge=0, le=2)
+    # Per judge call. Keep samples * timeout below the run's evaluation timeout, or the
+    # orchestrator times out the whole evaluation and the deterministic scores are lost.
+    timeout_seconds: float = Field(default=20.0, gt=0, le=120, allow_inf_nan=False)
 
 
 class JudgeVerdictStatus(StrEnum):
@@ -216,7 +220,12 @@ class RubricJudge:
         usages: list[TokenUsage | None] = []
         for _ in range(self.settings.samples):
             try:
-                completion = await self._transport.complete(request)
+                completion = await asyncio.wait_for(
+                    self._transport.complete(request), timeout=self.settings.timeout_seconds
+                )
+            except TimeoutError:
+                usages.append(None)
+                return self._verdict(JudgeVerdictStatus.FAILED, "JUDGE_TIMEOUT", usages=usages)
             except Exception:
                 usages.append(None)
                 return self._verdict(
@@ -257,7 +266,9 @@ class HybridEvaluator:
     """Deterministic checks first; optional judge adds separate ``judge_*`` scores.
 
     A judge abstention, failure or privacy block yields ``PARTIAL``: the
-    deterministic scores are kept and judge scores stay ``None``.
+    deterministic scores are kept and judge scores stay ``None``. The verdict's
+    reason code is put in ``safe_notes``; the judge model and prompt version are
+    part of ``evaluator_version`` (``<deterministic>/<prompt>/<judge model>``).
     """
 
     def __init__(self, deterministic: DeterministicEvaluator, judge: RubricJudge | None) -> None:
@@ -265,7 +276,8 @@ class HybridEvaluator:
         self._judge = judge
         version = deterministic.evaluator_version
         if judge is not None:
-            version = f"{version}/{judge.settings.prompt_version}"
+            settings = judge.settings
+            version = f"{version}/{settings.prompt_version}/{settings.judge_model}"
         if len(version) > 80:
             raise ValueError("EVALUATOR_VERSION_TOO_LONG")
         self.evaluator_version = version
@@ -308,5 +320,6 @@ class HybridEvaluator:
                 else EvaluationStatus.PARTIAL
             ),
             review_status=result.review_status,
+            safe_notes=(verdict.reason_code,),
             judge_usage=verdict.usage,
         )
