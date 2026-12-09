@@ -2,6 +2,7 @@
 
 Current, intended graph (``cli`` is the only composition root):
 
+    core                 -> core                (contracts only; no network / process libraries)
     routing              -> core                (no network / process libraries)
     adapters/providers   -> core
     adapters/embeddings  -> core
@@ -37,6 +38,10 @@ DYNAMIC_IMPORT_MODULES = frozenset({"importlib"})
 
 # layer path (relative to the package) -> (allowed project layers, forbidden third-party roots)
 LAYERS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
+    "core": (
+        frozenset({"core"}),
+        NETWORK_MODULES | PROCESS_MODULES | DYNAMIC_IMPORT_MODULES,
+    ),
     "routing": (
         frozenset({"core", "routing"}),
         NETWORK_MODULES | PROCESS_MODULES | DYNAMIC_IMPORT_MODULES,
@@ -171,6 +176,10 @@ def test_layer_respects_dependency_direction(layer: str) -> None:
 @pytest.mark.parametrize(
     ("layer", "package", "source"),
     [
+        ("core", "llm_routing_eval.core", "from ..cli import app"),
+        ("core", "llm_routing_eval.core", "from ..routing import strategies"),
+        ("core", "llm_routing_eval.core", "from llm_routing_eval import evaluation"),
+        ("core", "llm_routing_eval.core", "import httpx"),
         ("routing", "llm_routing_eval.routing", "import llm_routing_eval.adapters.providers"),
         ("routing", "llm_routing_eval.routing", "from llm_routing_eval import adapters"),
         ("routing", "llm_routing_eval.routing", "from llm_routing_eval import cli"),
@@ -237,6 +246,9 @@ def test_known_bypasses_are_detected(layer: str, package: str, source: str) -> N
 @pytest.mark.parametrize(
     ("layer", "package", "source"),
     [
+        ("core", "llm_routing_eval.core", "from .models import BenchmarkCase"),
+        ("core", "llm_routing_eval.core", "import pydantic"),
+        ("core", "llm_routing_eval.core", "from llm_routing_eval.core import RouterPort"),
         ("routing", "llm_routing_eval.routing", "from .strategies import ModelPair"),
         ("routing", "llm_routing_eval.routing", "from llm_routing_eval.core import RouterPort"),
         ("routing", "llm_routing_eval.routing", "from llm_routing_eval import core"),
