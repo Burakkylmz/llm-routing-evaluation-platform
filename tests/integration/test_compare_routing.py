@@ -143,6 +143,8 @@ def test_failed_escalations_reduce_strict_success_only_for_cascade() -> None:
     serialized = json.loads(report.model_dump_json())
     cascade_json = next(row for row in serialized["strategies"] if row["strategy"] == "cascade")
     assert cascade_json["strict_successful_cases"] == 0
+    assert cascade_json["degraded_cases"] == cascade.degraded_cases
+    assert cascade_json["successful_cases"] == cascade.successful_cases
     assert rows[StrategyId.ALWAYS_LARGE].successful_cases == 0  # large model is down
     assert rows[StrategyId.ALWAYS_LARGE].degraded_cases == 0
 
