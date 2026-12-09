@@ -289,6 +289,39 @@ def test_cascade_keeps_successful_answer_when_escalation_fails() -> None:
     assert result.evaluations[0].quality_scores["demo_fixture_match"] == 1.0
 
 
+def test_failed_cascade_router_escalation_is_not_strict_success() -> None:
+    class RouterFailsAfterSmall:
+        async def decide(self, case: BenchmarkCase, context: RoutingContext) -> RoutingDecision:
+            if context.current_stage == 1:
+                raise RuntimeError("PRIVATE_ROUTER_EXCEPTION")
+            return RoutingDecision(
+                strategy=StrategyId.CASCADE,
+                action=RoutingAction.INVOKE_MODEL,
+                selected_model="small",
+                stage_index=context.current_stage,
+                decision_time_ms=0,
+                reason_code="ESCALATE_NEXT",
+            )
+
+    engine, _ = setup(router=RouterFailsAfterSmall())
+    result = asyncio.run(
+        engine.run([fixture_case()], opts(strategy=StrategyId.CASCADE, max_model_calls_per_case=2))
+    )
+    trace = result.traces[0]
+    errors = [
+        step.error.code
+        for step in trace.steps
+        if step.kind is TraceStepKind.ERROR and step.error is not None
+    ]
+    assert errors == ["ROUTING_FAILED", "ESCALATION_FAILED_RETAINED_LOWER_TIER"]
+    assert trace.status is ExecutionStatus.COMPLETED
+    assert result.evaluations[0].status is EvaluationStatus.COMPLETED
+    metrics = result.report.strategy_metrics[StrategyId.CASCADE]
+    assert metrics.successful_cases == metrics.degraded_cases == 1
+    assert metrics.successful_cases - metrics.degraded_cases == 0
+    assert "PRIVATE_ROUTER_EXCEPTION" not in trace.model_dump_json()
+
+
 def test_cascade_retries_cannot_exceed_global_model_call_budget() -> None:
     class RetryingRouter:
         def __init__(self) -> None:
