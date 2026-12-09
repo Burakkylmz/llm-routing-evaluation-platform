@@ -49,8 +49,9 @@ from llm_routing_eval.core import (
     TraceStepKind,
 )
 
-# Provenance ID for the existing equal-jitter policy with bounded 429 Retry-After.
+# Provenance IDs for safety-relevant trace semantics and retry backoff.
 RETRY_BACKOFF_POLICY_VERSION = "equal-jitter-0p5s-429-v1"
+TRACE_CODE_POLICY_VERSION = "source-allowlist-v1"
 
 
 class RunOptions(BaseModel):
@@ -95,6 +96,8 @@ class RunOptions(BaseModel):
 
     def fingerprint(self) -> str:
         payload = self.model_dump(mode="json")
+        # Traces from the previous, syntax-only policy are not interchangeable.
+        payload["trace_code_policy_version"] = TRACE_CODE_POLICY_VERSION
         if self.max_retries > 0:
             # Retry policy affects observed latency and needs versioned provenance.
             payload["retry_backoff_policy_version"] = RETRY_BACKOFF_POLICY_VERSION
@@ -191,6 +194,7 @@ class BenchmarkOrchestrator:
                 "execution_mode": "offline_demo" if options.provider == "fake" else "configured",
                 "prompt_version": options.prompt_version,
                 "privacy_boundary": "pre-routing and pre-provider",
+                "trace_code_policy": TRACE_CODE_POLICY_VERSION,
                 "retry_backoff_policy": (
                     RETRY_BACKOFF_POLICY_VERSION if options.max_retries else "no_retries"
                 ),
@@ -312,9 +316,7 @@ class BenchmarkOrchestrator:
                         update={
                             "decision_time_ms": (perf_counter() - decision_started) * 1000,
                             "safe_reason": None,
-                            "reason_code": _safe_code(
-                                decision.reason_code, "ROUTER_REASON_REDACTED"
-                            ),
+                            "reason_code": _safe_router_reason(decision.reason_code),
                         }
                     )
                     decisions.append(safe_decision)
@@ -354,7 +356,7 @@ class BenchmarkOrchestrator:
                             attempt_id=response.attempt_id,
                             model=response.model,
                             status=response.status,
-                            error_code=_safe_code(response.error.code, "PROVIDER_ERROR_REDACTED")
+                            error_code=_safe_provider_error(response.error.code)
                             if response.error
                             else None,
                         )
@@ -368,7 +370,7 @@ class BenchmarkOrchestrator:
                         last_error = (
                             _error(
                                 response.error.category,
-                                _safe_code(response.error.code, "PROVIDER_ERROR_REDACTED"),
+                                _safe_provider_error(response.error.code),
                                 response.error.retryable,
                             )
                             if response.error
@@ -549,7 +551,7 @@ class BenchmarkOrchestrator:
                 elapsed_ms=(perf_counter() - started) * 1000,
                 error=_error(
                     result.error.category,
-                    _safe_code(result.error.code, "PROVIDER_ERROR_REDACTED"),
+                    _safe_provider_error(result.error.code),
                     result.error.retryable,
                 )
                 if result.error is not None
@@ -614,8 +616,78 @@ def _is_safe_code(value: str) -> bool:
     return bool(_SAFE_CODE_PATTERN.fullmatch(value))
 
 
-def _safe_code(value: str, fallback: str) -> str:
-    return value if _is_safe_code(value) else fallback
+# Source-aware registries, not prefix/regex checks. A code-shaped account ID
+# must not be persisted just because it contains only letters and digits.
+# Adding a new code requires an explicit code review (Member 01/04).
+_TRUSTED_ROUTER_REASONS = frozenset(
+    {
+        "ALWAYS_LARGE",
+        "BASELINE_DONE",
+        "RULE_DEFAULT",
+        "KNN_LOW_SIMILARITY",
+        "KNN_SMALL",
+        "KNN_LARGE",
+        "CASCADE_SMALL_FIRST",
+        "CASCADE_SCENARIO",
+        "CASCADE_ACCEPT_SMALL",
+        "CASCADE_FAILOVER",
+        "CASCADE_STOP_FAILURE",
+        "CASCADE_DONE",
+        "OFFLINE_BASELINE_TEST_DOUBLE",
+    }
+)
+
+_TRUSTED_PROVIDER_ERRORS = frozenset(
+    {
+        "TIMEOUT",
+        "PROVIDER_FAILURE",
+        "GROQ_LIVE_GATE_CLOSED",
+        "GROQ_UNAPPROVED_MODEL_OR_PROVIDER",
+        "GROQ_UNSUPPORTED_GENERATION_PARAMETERS",
+        "GROQ_INVALID_TOP_P",
+        "GROQ_OUTBOUND_NOT_AUTHORIZED",
+        "GROQ_API_KEY_MISSING",
+        "GROQ_TRANSPORT_NOT_CONFIGURED",
+        "GROQ_UNSAFE_THREAD_TRANSPORT",
+        "GROQ_TIMEOUT",
+        "GROQ_TRANSPORT_FAILURE",
+        "GROQ_RATE_LIMITED",
+        "GROQ_HTTP_TIMEOUT",
+        "GROQ_AUTH_FAILURE",
+        "GROQ_MODEL_NOT_AVAILABLE",
+        "GROQ_REQUEST_REJECTED",
+        "GROQ_HTTP_ERROR",
+        "GROQ_INCOMPLETE_RESPONSE",
+        "GROQ_MALFORMED_RESPONSE",
+        "GROQ_MODEL_MISMATCH",
+        "NVIDIA_LIVE_GATE_CLOSED",
+        "NVIDIA_UNAPPROVED_MODEL_OR_PROVIDER",
+        "NVIDIA_UNSUPPORTED_PARAMETERS",
+        "NVIDIA_INVALID_TOP_P",
+        "NVIDIA_OUTBOUND_NOT_AUTHORIZED",
+        "NVIDIA_API_KEY_MISSING",
+        "NVIDIA_TRANSPORT_NOT_CONFIGURED",
+        "NVIDIA_UNSAFE_THREAD_TRANSPORT",
+        "NVIDIA_TIMEOUT",
+        "NVIDIA_TRANSPORT_ERROR",
+        "NVIDIA_RATE_LIMITED",
+        "NVIDIA_HTTP_TIMEOUT",
+        "NVIDIA_AUTH_FAILED",
+        "NVIDIA_MODEL_UNAVAILABLE",
+        "NVIDIA_REQUEST_REJECTED",
+        "NVIDIA_HTTP_ERROR",
+        "NVIDIA_INCOMPLETE_COMPLETION",
+        "NVIDIA_MALFORMED_COMPLETION",
+    }
+)
+
+
+def _safe_router_reason(value: str) -> str:
+    return value if value in _TRUSTED_ROUTER_REASONS else "ROUTER_REASON_REDACTED"
+
+
+def _safe_provider_error(value: str) -> str:
+    return value if value in _TRUSTED_PROVIDER_ERRORS else "PROVIDER_ERROR_REDACTED"
 
 
 def _error(category: ErrorCategory, code: str, retryable: bool = False) -> ErrorInfo:
