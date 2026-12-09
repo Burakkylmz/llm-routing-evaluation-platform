@@ -168,13 +168,12 @@ def _row(
         raise BenchmarkInputError("COMPARISON_WORKLOAD_MISMATCH")
     # The orchestration report owns outcome accounting. Comparison must not
     # reconstruct potentially divergent success/degradation semantics.
+    outcome_total = metrics.successful_cases + metrics.failed_cases + metrics.blocked_cases
+    evaluated_count = sum(e.status is EvaluationStatus.COMPLETED for e in evaluations)
     if (
         metrics.case_count != len(traces)
-        or metrics.successful_cases + metrics.failed_cases + metrics.blocked_cases
-        != metrics.case_count
-        or metrics.evaluated_cases != sum(
-            e.status is EvaluationStatus.COMPLETED for e in evaluations
-        )
+        or outcome_total != metrics.case_count
+        or metrics.evaluated_cases != evaluated_count
     ):
         raise BenchmarkInputError("COMPARISON_METRICS_MISMATCH")
 
