@@ -26,7 +26,6 @@ from llm_routing_eval.core import (
     BenchmarkCase,
     CallStatus,
     EvaluationStatus,
-    ExecutionStatus,
     MetricOrigin,
     StrategyId,
     TraceStep,
@@ -38,7 +37,6 @@ from .orchestrator import (
     BenchmarkOrchestrator,
     RunOptions,
     RunResult,
-    is_degraded_trace,
 )
 
 ALL_STRATEGIES: tuple[StrategyId, ...] = (
@@ -160,13 +158,25 @@ def _row(
 ) -> ComparisonRow:
     traces = result.traces
     evaluations = result.evaluations
+    metrics = result.report.strategy_metrics.get(strategy)
     if (
-        tuple(trace.case_id for trace in traces) != expected_cases
+        metrics is None
+        or tuple(trace.case_id for trace in traces) != expected_cases
         or tuple(item.case_id for item in evaluations) != expected_cases
         or any(trace.strategy != strategy for trace in traces)
-        or strategy not in result.report.strategy_metrics
     ):
         raise BenchmarkInputError("COMPARISON_WORKLOAD_MISMATCH")
+    # The orchestration report owns outcome accounting. Comparison must not
+    # reconstruct potentially divergent success/degradation semantics.
+    if (
+        metrics.case_count != len(traces)
+        or metrics.successful_cases + metrics.failed_cases + metrics.blocked_cases
+        != metrics.case_count
+        or metrics.evaluated_cases != sum(
+            e.status is EvaluationStatus.COMPLETED for e in evaluations
+        )
+    ):
+        raise BenchmarkInputError("COMPARISON_METRICS_MISMATCH")
 
     attempts = [
         step
@@ -200,14 +210,12 @@ def _row(
         strategy=strategy,
         run_id=result.report.run_id,
         routing_policy_digest=options.routing_policy_digest,
-        case_count=len(traces),
-        successful_cases=sum(t.status is ExecutionStatus.COMPLETED for t in traces),
-        degraded_cases=sum(is_degraded_trace(t) for t in traces),
-        failed_cases=sum(
-            t.status in (ExecutionStatus.FAILED, ExecutionStatus.PARTIAL) for t in traces
-        ),
-        blocked_cases=sum(t.status is ExecutionStatus.BLOCKED for t in traces),
-        evaluated_cases=sum(e.status is EvaluationStatus.COMPLETED for e in evaluations),
+        case_count=metrics.case_count,
+        successful_cases=metrics.successful_cases,
+        degraded_cases=metrics.degraded_cases,
+        failed_cases=metrics.failed_cases,
+        blocked_cases=metrics.blocked_cases,
+        evaluated_cases=metrics.evaluated_cases,
         provider_attempts=len(attempts),
         successful_attempts=sum(s.call_status is CallStatus.SUCCESS for s in attempts),
         attempts_per_case=len(attempts) / len(traces),
