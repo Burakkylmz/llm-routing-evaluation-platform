@@ -211,3 +211,30 @@ when overlap is detected.
 String-level isolation cannot prove genuine held-out provenance or detect all
 semantic paraphrases. Member 03 dataset-version and split sign-off remains
 required; this change does not authorize real provider traffic.
+
+## Source-allowlisted persisted trace codes (P2 / #62)
+
+Source-independent syntax checks (letters, digits, underscores, dashes) cannot
+establish whether a machine-readable code embeds an account identifier. The
+application now persists only explicitly registered, fixed **built-in** routing
+reasons and provider error codes. All unknown router reasons become
+`ROUTER_REASON_REDACTED`; all unknown provider error codes, including the error
+on the root trace, become `PROVIDER_ERROR_REDACTED`. This policy is applied
+before constructing persisted trace steps and runtime feedback. It does **not**
+change routing, model calls or provider retries; it may intentionally reduce
+trace specificity for injected/custom strategies or configured `RULE_<code>`
+reasons until those reason codes undergo independent review and are added to
+the source-aware registry. Extensions must never be granted blanket prefix
+permissions: `CUSTOMER_123456789` is well-formed but not a safe trace code.
+
+A new `trace_code_policy` provenance field and version in the run configuration
+fingerprint distinguish this trace schema behavior from older benchmark runs.
+The core contracts remain unchanged. Tests verify that syntactically valid,
+sensitive-looking injected router/provider codes cannot be written to traces,
+while fixed built-in codes remain distinguishable.
+
+**Scope limitation:** untrusted evaluator method/version, dimension names and
+critical-error identifiers still receive separate syntax checks; a reviewed
+semantic policy for these fields is needed before any unrestricted evaluator
+is allowed to persist them. Live Groq/NVIDIA operation remains blocked by the
+Member 04 outbound/privacy approval gate. No real sensitive data were used.

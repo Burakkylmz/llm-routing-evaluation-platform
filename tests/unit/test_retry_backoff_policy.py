@@ -14,6 +14,7 @@ import pytest
 from llm_routing_eval.application import BenchmarkOrchestrator, RunOptions
 from llm_routing_eval.application.orchestrator import (
     RETRY_BACKOFF_POLICY_VERSION,
+    TRACE_CODE_POLICY_VERSION,
     retry_backoff_seconds,
 )
 from llm_routing_eval.core import (
@@ -202,17 +203,16 @@ def test_retry_policy_version_is_part_of_fingerprint_only_when_retries_enabled()
     no_retry = RunOptions(allowed_models=(MODEL,), max_retries=0)
     with_retry = RunOptions(allowed_models=(MODEL,), max_retries=1)
 
-    def legacy_fingerprint(options: RunOptions) -> str:
+    def fingerprint_without_retry_marker(options: RunOptions) -> str:
+        # The trace-code policy affects all runs; only the retry marker is optional.
+        payload = options.model_dump(mode="json")
+        payload["trace_code_policy_version"] = TRACE_CODE_POLICY_VERSION
         return (
             "sha256:"
             + hashlib.sha256(
-                json.dumps(
-                    options.model_dump(mode="json"),
-                    sort_keys=True,
-                    separators=(",", ":"),
-                ).encode()
+                json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest()
         )
 
-    assert no_retry.fingerprint() == legacy_fingerprint(no_retry)
-    assert with_retry.fingerprint() != legacy_fingerprint(with_retry)
+    assert no_retry.fingerprint() == fingerprint_without_retry_marker(no_retry)
+    assert with_retry.fingerprint() != fingerprint_without_retry_marker(with_retry)
