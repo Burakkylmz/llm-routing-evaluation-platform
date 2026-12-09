@@ -430,6 +430,77 @@ def test_injected_router_reason_is_not_written_to_trace() -> None:
     assert "ROUTER_REASON_REDACTED" in text
 
 
+def test_regex_valid_sensitive_router_reason_is_redacted_in_persisted_trace() -> None:
+    class SensitiveReasonRouter:
+        async def decide(self, case: BenchmarkCase, context: RoutingContext) -> RoutingDecision:
+            return RoutingDecision(
+                strategy=StrategyId.ALWAYS_LARGE,
+                action=RoutingAction.INVOKE_MODEL,
+                selected_model="large",
+                stage_index=context.current_stage,
+                decision_time_ms=0,
+                reason_code="ACCOUNT_123456789",
+            )
+
+    engine, repo = setup(router=SensitiveReasonRouter())
+    result = asyncio.run(engine.run([fixture_case()], opts()))
+    trace = result.traces[0]
+    assert trace.status is ExecutionStatus.COMPLETED
+    assert trace.steps[1].decision is not None
+    assert trace.steps[1].decision.reason_code == "ROUTER_REASON_REDACTED"
+    assert "ACCOUNT_123456789" not in trace.model_dump_json()
+    assert "ACCOUNT_123456789" not in repo.traces[0].model_dump_json()
+
+
+def test_regex_valid_sensitive_provider_error_is_redacted_everywhere() -> None:
+    class SensitiveCodeProvider:
+        async def generate(self, request: ModelRequest) -> ModelResponse:
+            return ModelResponse(
+                provider=request.provider,
+                model=request.model,
+                attempt_id=request.attempt_id,
+                status=CallStatus.FAILED,
+                metric_origin=MetricOrigin.SIMULATED,
+                error=ErrorInfo(category=ErrorCategory.PROVIDER, code="CUSTOMER_123456789"),
+            )
+
+    engine, repo = setup(provider=SensitiveCodeProvider())
+    result = asyncio.run(engine.run([fixture_case()], opts()))
+    trace = result.traces[0]
+    assert trace.status is ExecutionStatus.FAILED
+    assert trace.error is not None and trace.error.code == "PROVIDER_ERROR_REDACTED"
+    attempts = [s for s in trace.steps if s.kind is TraceStepKind.PROVIDER_ATTEMPT]
+    assert len(attempts) == 1
+    assert attempts[0].error is not None
+    assert attempts[0].error.code == "PROVIDER_ERROR_REDACTED"
+    assert "CUSTOMER_123456789" not in trace.model_dump_json()
+    assert "CUSTOMER_123456789" not in repo.traces[0].model_dump_json()
+
+
+def test_builtin_router_reason_and_provider_error_codes_stay_readable() -> None:
+    engine, _ = setup()
+    result = asyncio.run(engine.run([fixture_case()], opts()))
+    trace = result.traces[0]
+    assert trace.steps[1].decision is not None
+    assert trace.steps[1].decision.reason_code == "OFFLINE_BASELINE_TEST_DOUBLE"
+
+    class TimeoutProvider:
+        async def generate(self, request: ModelRequest) -> ModelResponse:
+            return ModelResponse(
+                provider=request.provider,
+                model=request.model,
+                attempt_id=request.attempt_id,
+                status=CallStatus.TIMEOUT,
+                metric_origin=MetricOrigin.SIMULATED,
+                error=ErrorInfo(category=ErrorCategory.PROVIDER_TIMEOUT, code="TIMEOUT"),
+            )
+
+    failed, _ = setup(provider=TimeoutProvider())
+    timeout = asyncio.run(failed.run([fixture_case()], opts()))
+    assert timeout.traces[0].error is not None
+    assert timeout.traces[0].error.code == "TIMEOUT"
+
+
 def test_evaluator_untrusted_notes_are_not_persisted() -> None:
     class UnsafeNotes:
         async def evaluate(
