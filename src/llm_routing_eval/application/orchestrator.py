@@ -306,6 +306,20 @@ class BenchmarkOrchestrator:
                     except Exception:
                         last_error = _error(ErrorCategory.ROUTING, "ROUTING_FAILED")
                         add_step(TraceStepKind.ERROR, error=last_error)
+                        if (
+                            options.strategy is StrategyId.CASCADE
+                            and stage > 0
+                            and last_successful_response is not None
+                        ):
+                            # The lower-tier answer is retained, but escalation
+                            # was not completed; do not count it as strict success.
+                            add_step(
+                                TraceStepKind.ERROR,
+                                error=_error(
+                                    ErrorCategory.ROUTING,
+                                    ESCALATION_FAILED_RETAINED_LOWER_TIER,
+                                ),
+                            )
                         break
                     # Never persist unvalidated router-generated explanatory prose.
                     safe_decision = decision.model_copy(
