@@ -21,9 +21,7 @@ from llm_routing_eval.routing import (
 )
 
 
-def build_trace_code_registry(
-    settings: OfflineSettings, strategy: StrategyId
-) -> TraceCodeRegistry:
+def build_trace_code_registry(settings: OfflineSettings, strategy: StrategyId) -> TraceCodeRegistry:
     """Register exactly the configured Rule-Based identifiers at composition.
 
     A caller must review its config source before running non-synthetic work.
@@ -32,9 +30,7 @@ def build_trace_code_registry(
     if strategy is not StrategyId.RULE_BASED:
         return TraceCodeRegistry()
     return TraceCodeRegistry(
-        approved_rule_codes=frozenset(
-            rule.code for rule in settings.routing.rule_based.rules
-        )
+        approved_rule_codes=frozenset(rule.code for rule in settings.routing.rule_based.rules)
     )
 
 
