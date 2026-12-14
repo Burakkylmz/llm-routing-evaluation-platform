@@ -32,6 +32,8 @@ from .models import (
     TokenUsage,
     TraceStep,
 )
+from .trace_codes import TRACE_CODE_POLICY_VERSION, TraceCodeRegistry
+
 from .ports import (
     EmbeddingPort,
     EvaluatorPort,
@@ -75,5 +77,7 @@ __all__ = [
     "TokenUsage",
     "TraceStep",
     "TraceStepKind",
+    "TRACE_CODE_POLICY_VERSION",
+    "TraceCodeRegistry",
     "VerificationStatus",
 ]
