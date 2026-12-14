@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from llm_routing_eval.application import BenchmarkInputError
 from llm_routing_eval.cli.configuration import OfflineSettings
-from llm_routing_eval.core import RouterPort, StrategyId
+from llm_routing_eval.core import RouterPort, StrategyId, TraceCodeRegistry
 from llm_routing_eval.routing import (
     AlwaysLargeRouter,
     CascadeRouter,
@@ -19,6 +19,21 @@ from llm_routing_eval.routing import (
     RuleBasedRouter,
     ScenarioRule,
 )
+
+
+def build_trace_code_registry(
+    settings: OfflineSettings, strategy: StrategyId
+) -> TraceCodeRegistry:
+    """Register exactly the configured Rule-Based identifiers at composition.
+
+    A caller must review its config source before running non-synthetic work.
+    Router-decided strings cannot extend the registry during execution.
+    """
+    if strategy is not StrategyId.RULE_BASED:
+        return TraceCodeRegistry()
+    return TraceCodeRegistry(
+        approved_rule_codes=frozenset(rule.code for rule in settings.routing.rule_based.rules)
+    )
 
 
 async def build_offline_router(
