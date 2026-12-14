@@ -84,7 +84,6 @@ _TRUSTED_PROVIDER_ERRORS = frozenset(
 )
 
 
-
 @dataclass(frozen=True, slots=True)
 class TraceCodeRegistry:
     """Closed built-in codes plus exact configured Rule-Based identifiers.
