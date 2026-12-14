@@ -32,7 +32,9 @@ def build_trace_code_registry(
     if strategy is not StrategyId.RULE_BASED:
         return TraceCodeRegistry()
     return TraceCodeRegistry(
-        approved_rule_codes=frozenset(rule.code for rule in settings.routing.rule_based.rules)
+        approved_rule_codes=frozenset(
+            rule.code for rule in settings.routing.rule_based.rules
+        )
     )
 
 
