@@ -29,8 +29,8 @@ from llm_routing_eval.core import (
     SanitizationStatus,
     SanitizedText,
     StrategyId,
-    TraceStepKind,
     TraceCodeRegistry,
+    TraceStepKind,
 )
 from llm_routing_eval.demo.fakes import (
     DEMO_PROMPTS,
