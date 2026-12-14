@@ -35,7 +35,10 @@ from llm_routing_eval.application import (
 )
 from llm_routing_eval.cli.configuration import OfflineSettings, strategy_options
 from llm_routing_eval.cli.groq_preflight import ProviderManifest
-from llm_routing_eval.cli.router_factory import build_offline_router
+from llm_routing_eval.cli.router_factory import (
+    build_offline_router,
+    build_trace_code_registry,
+)
 from llm_routing_eval.core import (
     BenchmarkCase,
     EvaluationResult,
@@ -149,6 +152,7 @@ async def execute_live_run(
         )
         orchestrator = BenchmarkOrchestrator(
             router=router,
+            trace_codes=build_trace_code_registry(settings, options.strategy),
             provider=provider,
             evaluator=LiveEvaluationPending(),
             privacy=AllowlistedDemoPrivacy(),

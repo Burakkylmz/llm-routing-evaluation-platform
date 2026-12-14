@@ -40,6 +40,7 @@ from .ports import (
     ResultRepositoryPort,
     RouterPort,
 )
+from .trace_codes import TRACE_CODE_POLICY_VERSION, TraceCodeRegistry
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -75,5 +76,7 @@ __all__ = [
     "TokenUsage",
     "TraceStep",
     "TraceStepKind",
+    "TRACE_CODE_POLICY_VERSION",
+    "TraceCodeRegistry",
     "VerificationStatus",
 ]

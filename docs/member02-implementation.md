@@ -216,22 +216,30 @@ required; this change does not authorize real provider traffic.
 
 Source-independent syntax checks (letters, digits, underscores, dashes) cannot
 establish whether a machine-readable code embeds an account identifier. The
-application now persists only explicitly registered, fixed **built-in** routing
-reasons and provider error codes. All unknown router reasons become
-`ROUTER_REASON_REDACTED`; all unknown provider error codes, including the error
-on the root trace, become `PROVIDER_ERROR_REDACTED`. This policy is applied
-before constructing persisted trace steps and runtime feedback. It does **not**
-change routing, model calls or provider retries; it may intentionally reduce
-trace specificity for injected/custom strategies or configured `RULE_<code>`
-reasons until those reason codes undergo independent review and are added to
-the source-aware registry. Extensions must never be granted blanket prefix
-permissions: `CUSTOMER_123456789` is well-formed but not a safe trace code.
+**v2** registry lives in `core/trace_codes.py`: fixed built-in router/provider
+codes are closed sets. Unknown runtime router reasons become
+`ROUTER_REASON_REDACTED` and unknown provider errors become
+`PROVIDER_ERROR_REDACTED` in all persisted trace paths.
 
-A new `trace_code_policy` provenance field and version in the run configuration
-fingerprint distinguish this trace schema behavior from older benchmark runs.
-The core contracts remain unchanged. Tests verify that syntactically valid,
-sensitive-looking injected router/provider codes cannot be written to traces,
-while fixed built-in codes remain distinguishable.
+**Review follow-up (İlkay, 2026-12-14):** Rule-Based reasons were incorrectly
+over-redacted by v1 because they have configured `RULE_<code>` identifiers.
+The CLI now constructs a *per-strategy* `TraceCodeRegistry` at composition from
+the validated Rule-Based YAML rule identifiers. Only **exactly configured**
+identifiers are permitted for Rule-Based decisions; no arbitrary `RULE_` prefix
+is trusted. For example, configured `RULE_GENERAL_ACCOUNT` is preserved in
+JSONL, while injected `RULE_CUSTOMER_123456789` or `ACCOUNT_123456789` is
+redacted when not registered. Standalone/custom application integrations use
+the safe default (no dynamic registrations) until their own composition root
+explicitly provides a reviewed registry.
+
+The caller must review non-synthetic configuration files before treating rule
+identifiers as safe metadata: YAML shape checks are not a PII classification.
+Changes to the Core registry or approved config names require Member 01/04
+sign-off. The `trace_code_policy` version is included in the configuration
+fingerprint, and `trace_code_registry_sha256` in report provenance identifies
+the exact registered set without exporting its code strings. No Core record
+schema or Port protocol was modified. CLI JSONL + injected-code regression tests
+cover both preserved explanations and continued privacy redaction.
 
 **Scope limitation:** untrusted evaluator method/version, dimension names and
 critical-error identifiers still receive separate syntax checks; a reviewed

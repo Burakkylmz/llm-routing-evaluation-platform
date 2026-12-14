@@ -29,6 +29,7 @@ from llm_routing_eval.core import (
     SanitizationStatus,
     SanitizedText,
     StrategyId,
+    TraceCodeRegistry,
     TraceStepKind,
 )
 from llm_routing_eval.demo.fakes import (
@@ -507,6 +508,34 @@ def test_regex_valid_sensitive_provider_error_is_redacted_everywhere() -> None:
     assert attempts[0].error is not None
     assert attempts[0].error.code == "PROVIDER_ERROR_REDACTED"
     assert "CUSTOMER_123456789" not in trace.model_dump_json()
+    assert "CUSTOMER_123456789" not in repo.traces[0].model_dump_json()
+
+
+def test_registered_rule_reasons_cannot_let_untrusted_rule_prefix_into_jsonl() -> None:
+    class RogueRuleRouter:
+        async def decide(self, case: BenchmarkCase, context: RoutingContext) -> RoutingDecision:
+            return RoutingDecision(
+                strategy=StrategyId.RULE_BASED,
+                action=RoutingAction.INVOKE_MODEL,
+                selected_model="large",
+                stage_index=context.current_stage,
+                decision_time_ms=0,
+                reason_code="RULE_CUSTOMER_123456789",
+            )
+
+    repo = InMemoryDemoRepository()
+    engine = BenchmarkOrchestrator(
+        router=RogueRuleRouter(),
+        provider=DemoFakeProvider(),
+        evaluator=DemoFixtureEvaluator(),
+        privacy=AllowlistedDemoPrivacy(),
+        repository=repo,
+        trace_codes=TraceCodeRegistry(approved_rule_codes=frozenset({"GENERAL_ACCOUNT"})),
+    )
+    result = asyncio.run(engine.run([fixture_case()], opts(strategy=StrategyId.RULE_BASED)))
+    assert result.traces[0].status is ExecutionStatus.COMPLETED
+    assert result.traces[0].steps[1].decision is not None
+    assert result.traces[0].steps[1].decision.reason_code == "ROUTER_REASON_REDACTED"
     assert "CUSTOMER_123456789" not in repo.traces[0].model_dump_json()
 
 

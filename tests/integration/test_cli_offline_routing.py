@@ -46,6 +46,20 @@ def test_all_routing_strategies_can_be_selected_from_cli(tmp_path: Path, strateg
     assert len(reports) == 1
     assert set(reports[0]["strategy_metrics"]) == {strategy}
     assert all(trace["strategy"] == strategy for trace in traces)
+    if strategy == "rule_based":
+        # Review #62: persist exact configured reasons, not an arbitrary RULE_ prefix.
+        expected = {
+            "demo-card-001": "RULE_GENERAL_CARD",
+            "demo-account-002": "RULE_GENERAL_ACCOUNT",
+        }
+        for trace in traces:
+            reasons = [
+                step["decision"]["reason_code"]
+                for step in trace["steps"]
+                if step["kind"] == "ROUTING_DECISION"
+            ]
+            assert reasons == [expected[trace["case_id"]]]
+        assert reports[0]["provenance"]["trace_code_registry_sha256"].startswith("sha256:")
     assert "Banka kartı ile" not in output.read_text(encoding="utf-8")
     assert "OFFLINE_FAKE_RESPONSE" not in output.read_text(encoding="utf-8")
 

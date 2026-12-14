@@ -20,7 +20,10 @@ from llm_routing_eval.application import (
 )
 from llm_routing_eval.cli.configuration import demo_options, read_settings
 from llm_routing_eval.cli.development_isolation import enforce_development_isolation
-from llm_routing_eval.cli.router_factory import build_offline_router
+from llm_routing_eval.cli.router_factory import (
+    build_offline_router,
+    build_trace_code_registry,
+)
 from llm_routing_eval.core import BenchmarkCase, StrategyId
 from llm_routing_eval.demo.fakes import (
     AllowlistedDemoPrivacy,
@@ -183,6 +186,7 @@ def run(
             repo = InMemoryDemoRepository()
             orchestrator = BenchmarkOrchestrator(
                 router=router,
+                trace_codes=build_trace_code_registry(settings, options.strategy),
                 provider=DemoFakeProvider(),
                 evaluator=DemoFixtureEvaluator(),
                 privacy=AllowlistedDemoPrivacy(),
@@ -287,6 +291,7 @@ def compare_routing(
         async def orchestrator_for(strategy: StrategyId) -> BenchmarkOrchestrator:
             return BenchmarkOrchestrator(
                 router=await build_offline_router(settings, strategy),
+                trace_codes=build_trace_code_registry(settings, strategy),
                 provider=DemoFakeProvider(),
                 evaluator=DemoFixtureEvaluator(),
                 privacy=AllowlistedDemoPrivacy(),
