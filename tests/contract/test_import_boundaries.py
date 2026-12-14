@@ -17,8 +17,12 @@ def test_core_imports_only_stdlib_and_pydantic() -> None:
                 assert node.module.split(".")[0] in {
                     "__future__",
                     "typing",
+                    "dataclasses",
                     "datetime",
                     "decimal",
                     "enum",
+                    "hashlib",
+                    "json",
                     "pydantic",
+                    "re",
                 }
