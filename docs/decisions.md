@@ -359,3 +359,13 @@ Details: [member03-implementation.md](member03-implementation.md). No contract i
 | D-M03-GATE | `QualityGate` has a `validated` flag. Only a validated, passing gate allows a certification claim. The banking draft gate is unvalidated. | Quality-first comparison without claiming safety (EV-05). | Proposed; thresholds need expert sign-off |
 | D-M03-REVIEW | Verification status is derived from review records (2 expert approvals for critical cases, 1 otherwise, no open objection). The loader rejects any other stated status. | Prevents unreviewed cases from being called expert-verified (P-06). | Proposed |
 | D-M03-LAYERS | `evaluation` may import only `core`; `domains` only `core` and `evaluation`; neither may import network or process libraries. Enforced in the import-boundary contract test. | Keeps banking rules out of Core and judge I/O out of the evaluator. | Proposed; Member 01 review |
+
+## 16. Trace-code registry v2 — Member 02 review follow-up (Proposed — 2026-12-15)
+
+| ID | Decision | Compatibility and safety | Approval gate |
+| --- | --- | --- | --- |
+| D-M02-CODE2 | Move the fixed provider/router machine-code lists into `core/trace_codes.py`, with immutable `TraceCodeRegistry`. At the CLI composition boundary only, register the **exact** Rule-Based identifiers present in the validated routing configuration; do not allow runtime routers to register their own emitted strings. Version policy as `source-allowlist-v2`. | Restores persisted `RULE_GENERAL_ACCOUNT` / `RULE_GENERAL_CARD` explanations that v1 masked. Unconfigured `RULE_` values and sensitive-looking injected codes are still masked. The version affects `RunOptions.fingerprint()`; the report also records a hash of registered rule codes. No Core record schema or Port interface changes. Configuration identifiers are part of the trusted composition boundary, not proof of PII safety; do not use unreviewed custom config with sensitive data. | **Proposed**: Member 01 approves Core ownership and provenance, Member 04 approves privacy trust boundary, İlkay reviews Rule-Based behavior. No live test or production rollout authorized. |
+
+Source: [Issue #62](https://github.com/Burakkylmz/llm-routing-evaluation-platform/issues/62),
+İlkay's 2026-12-14 post-merge review. Evaluator metadata identifiers are a separate,
+still-open aspect of #62.
