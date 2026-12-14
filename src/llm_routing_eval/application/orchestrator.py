@@ -334,7 +334,9 @@ class BenchmarkOrchestrator:
                         update={
                             "decision_time_ms": (perf_counter() - decision_started) * 1000,
                             "safe_reason": None,
-                            "reason_code": self._trace_codes.routing_reason(decision.reason_code, decision.strategy),
+                            "reason_code": self._trace_codes.routing_reason(
+                                decision.reason_code, decision.strategy
+                            ),
                         }
                     )
                     decisions.append(safe_decision)
