@@ -20,6 +20,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from llm_routing_eval.core import (
+    TRACE_CODE_POLICY_VERSION,
     BenchmarkCase,
     BenchmarkReport,
     CallStatus,
@@ -45,10 +46,9 @@ from llm_routing_eval.core import (
     SanitizationStatus,
     StrategyId,
     StrategyMetrics,
+    TraceCodeRegistry,
     TraceStep,
     TraceStepKind,
-    TRACE_CODE_POLICY_VERSION,
-    TraceCodeRegistry,
 )
 
 # Provenance IDs for safety-relevant trace semantics and retry backoff.
