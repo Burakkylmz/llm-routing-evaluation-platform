@@ -32,8 +32,6 @@ from .models import (
     TokenUsage,
     TraceStep,
 )
-from .trace_codes import TRACE_CODE_POLICY_VERSION, TraceCodeRegistry
-
 from .ports import (
     EmbeddingPort,
     EvaluatorPort,
@@ -42,6 +40,7 @@ from .ports import (
     ResultRepositoryPort,
     RouterPort,
 )
+from .trace_codes import TRACE_CODE_POLICY_VERSION, TraceCodeRegistry
 
 __all__ = [
     "SCHEMA_VERSION",
